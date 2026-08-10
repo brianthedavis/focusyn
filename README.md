@@ -12,8 +12,8 @@ Everything is stored in your browser's `localStorage`, and the daily report
 resets automatically at local midnight. Your name and preferred interval are
 remembered from day to day.
 
-**Live app:** enable GitHub Pages for this repo (Settings → Pages → Source:
-"GitHub Actions") and it will deploy automatically on every push to `main`.
+**Live app:** https://brianthedavis.github.io/focusyn/ — deploys automatically
+on every push to `main` (Settings → Pages → Source is set to "GitHub Actions").
 
 ## Running locally
 
