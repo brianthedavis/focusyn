@@ -205,10 +205,10 @@ script/test-browser  # installs deps (if needed) + runs the Playwright smoke tes
 2. `deploy` job (push to `main` only, after `test` passes): uploads `site/`
    as a Pages artifact and deploys it via `actions/deploy-pages`.
 
-**One-time manual step required**: in the GitHub repo's Settings → Pages, set
-"Source" to "GitHub Actions" (not "Deploy from a branch"). Without this the
-`deploy` job's `actions/deploy-pages` step will fail — GitHub Actions cannot
-enable Pages on a repo by itself the first time.
+**One-time manual step (already done for this repo)**: Settings → Pages →
+"Source" must be set to "GitHub Actions" (not "Deploy from a branch") before
+the first deploy — GitHub Actions cannot enable Pages on a repo by itself.
+Live at https://brianthedavis.github.io/focusyn/.
 
 ## Things intentionally out of scope
 
