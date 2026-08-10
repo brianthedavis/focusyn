@@ -261,6 +261,32 @@ gh api repos/<owner>/<repo>/environments/github-pages/deployment-branch-policies
 gh api -X POST repos/<owner>/<repo>/environments/github-pages/deployment-branch-policies -f name=main
 ```
 
+**Gotcha: rerunning a failed `deploy` job can poison that run's artifacts.**
+`deploy` uploads the `site/` artifact and deploys it in the same job. If
+`actions/deploy-pages` fails or times out (it happened for real: stuck at
+`purging_cdn`, then a run reporting a blank status, for the full 10-minute
+default timeout - twice, on an otherwise-unmodified pipeline that had just
+deployed a different PR successfully seconds earlier - check
+githubstatus.com, but don't assume it's current, it can lag a real incident
+by several minutes), re-running that job (`gh run rerun <id> --failed`, or
+GitHub's "Re-run failed jobs" button) re-executes the *entire* job, including
+`upload-pages-artifact`. That adds a second same-named `github-pages`
+artifact to the same run without removing the first, and `deploy-pages`
+refuses to pick between them: "Multiple artifacts named 'github-pages' were
+unexpectedly found for this workflow run." Each further rerun adds yet
+another one. Fix: delete *all* `github-pages` artifacts for that run before
+rerunning, so the rerun's single fresh upload is the only one present:
+
+```sh
+gh api repos/<owner>/<repo>/actions/runs/<run-id>/artifacts --jq '.artifacts[].id'
+gh api -X DELETE repos/<owner>/<repo>/actions/artifacts/<artifact-id>   # repeat per id
+gh run rerun <run-id> --failed
+```
+
+If it keeps failing after that with no artifact-count error, it's the
+underlying GitHub Pages backend issue, not this - retrying harder won't
+help; wait a while and try again.
+
 ## Things intentionally out of scope
 
 - No backend, no accounts, no cross-device sync — this is a local, offline,
