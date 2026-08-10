@@ -67,6 +67,12 @@ h3 {
   font-size: 0.85rem;
 }
 
+.hint {
+  color: var(--muted);
+  font-size: 0.85rem;
+  margin: 0;
+}
+
 form {
   display: flex;
   flex-direction: column;
@@ -276,10 +282,6 @@ header {
 
 .big-btn.no:hover {
   background: var(--danger-dark);
-}
-
-#explanation-form textarea {
-  resize: vertical;
 }
 
 #joke-text {

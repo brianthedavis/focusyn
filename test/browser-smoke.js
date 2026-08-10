@@ -79,7 +79,7 @@ async function main() {
       await page.waitForSelector('#explanation-form:not([hidden])');
       assert.equal(await page.isHidden('#checkin-yesno'), true, 'Yes/No buttons should hide once No is clicked');
       await page.fill('#explanation-input', 'automated smoke test');
-      await page.click('#explanation-form button[type=submit]');
+      await page.press('#explanation-input', 'Enter');
       await page.waitForSelector('#joke-box:not([hidden])');
       const joke = await page.textContent('#joke-text');
       assert.ok(joke && joke.trim().length > 0, 'a joke should be shown after answering No');
