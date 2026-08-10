@@ -202,11 +202,24 @@ script/test-browser  # installs deps (if needed) + runs the Playwright smoke tes
 
 `.github/workflows/ci-cd.yml` runs on every push/PR to `main`:
 1. `test` job: runs `script/test`. Uses `node-version: lts/*` in
-   `actions/setup-node` (not a pinned number) so this doesn't need a manual
-   bump every time a Node version gets deprecated on GitHub-hosted runners —
-   it already happened once with Node 20.
+   `actions/setup-node` for the *project's* Node runtime, so this doesn't
+   need a manual bump every LTS rollover.
 2. `deploy` job (push to `main` only, after `test` passes): uploads `site/`
    as a Pages artifact and deploys it via `actions/deploy-pages`.
+
+**Keep the pinned action versions reasonably current** (`actions/checkout`,
+`actions/setup-node`, `actions/configure-pages`,
+`actions/upload-pages-artifact`, `actions/deploy-pages`). This is a different
+concern from #1 above: each of these actions is itself implemented in Node
+and declares which Node runtime *it* needs in its own `action.yml` — that's
+independent of the `node-version` we pick for our own `script/test` step.
+When GitHub deprecates a Node runtime on its hosted runners (Node 20 was
+deprecated in 2026), any action version still built against it prints
+"Node.js 20 is deprecated ... forced to run on Node.js 24" even though our
+workflow's own `node-version: lts/*` is fine. The fix is bumping to a newer
+major of the action (check its release notes for breaking changes first —
+these five have historically been pure runtime/dependency bumps with no
+input/output changes), not touching `node-version`.
 
 **One-time manual step (already done for this repo)**: Settings → Pages →
 "Source" must be set to "GitHub Actions" (not "Deploy from a branch") before
