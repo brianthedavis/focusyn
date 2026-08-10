@@ -39,10 +39,13 @@ const els = {
   jokeOkBtn: document.getElementById('joke-ok-btn'),
 };
 
+const REMINDER_INTERVAL_MS = 60_000;
+
 let state = core.loadState(localStorage);
 let pendingCheckIn = false;
 let tickTimer = null;
 let titleFlashTimer = null;
+let reminderTimer = null;
 let audioCtx = null;
 
 // ---- Browser-only "grab attention" helpers ----
@@ -86,6 +89,7 @@ function notifyCheckIn(name) {
     const n = new Notification('Focusyn check-in', {
       body: `${name}, are you staying focused?`,
       tag: 'focusyn-checkin',
+      renotify: true, // otherwise repeat calls with the same tag replace silently, no re-alert
     });
     n.onclick = () => {
       window.focus();
@@ -206,11 +210,20 @@ function triggerCheckIn() {
   setFavicon(true);
   playChime();
   notifyCheckIn(state.name);
+
+  // Missing the first chime/notification shouldn't mean silence until
+  // someone happens to glance at the tab - keep re-alerting until answered.
+  reminderTimer = setInterval(() => {
+    playChime();
+    notifyCheckIn(state.name);
+  }, REMINDER_INTERVAL_MS);
 }
 
 function closeCheckIn() {
   pendingCheckIn = false;
   els.checkinOverlay.hidden = true;
+  if (reminderTimer) clearInterval(reminderTimer);
+  reminderTimer = null;
 }
 
 function handleAnswer(isYes) {
@@ -375,6 +388,18 @@ els.setupForm.addEventListener('submit', (event) => {
 // ---- Boot ----
 
 function boot() {
+  // Browsers only let a suspended AudioContext resume() during a user
+  // gesture. The setup form's submit click covers a brand-new profile, but a
+  // returning session (page load/reload with a name already saved) has no
+  // gesture yet - without this, the chime would stay silently suspended for
+  // the whole session, including the very first check-in. Creating it here
+  // is harmless even while suspended; the listener below resumes it on
+  // whatever gesture happens first (a click on Pause, the interval field,
+  // anywhere).
+  ensureAudioContext();
+  document.addEventListener('pointerdown', ensureAudioContext, { once: true });
+  document.addEventListener('keydown', ensureAudioContext, { once: true });
+
   if (!state.name) {
     showSetup();
     return;

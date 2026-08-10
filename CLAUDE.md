@@ -91,7 +91,17 @@ displayed" in app.js.
   allowed on school Chromebooks:** full-screen overlay + a Web Audio beep,
   document.title flashing, favicon swap to a red alert icon, and a best-effort
   `Notification` API call (silently no-ops if permission was never granted —
-  schools often block this, so nothing depends on it working).
+  schools often block this, so nothing depends on it working). The overlay,
+  title flash, and favicon persist indefinitely until answered (`tick()`
+  just stops advancing while `pendingCheckIn` is true — no timeout, no
+  auto-answer). The chime and `Notification` are otherwise one-shot events,
+  so on top of that a `setInterval` in `triggerCheckIn` (`REMINDER_INTERVAL_MS`,
+  currently 60s) re-fires both every minute until answered, so missing the
+  initial alert doesn't mean silence until someone happens to glance at the
+  tab. The `Notification` call reuses the same `tag` across repeats so the OS
+  doesn't stack up duplicates — that requires `renotify: true`, otherwise a
+  same-tag replacement is silent (no re-alert sound/vibration) by spec
+  default.
 - **Pause/Resume button** exists for legitimate breaks (bathroom, lunch) so
   the check-in cadence doesn't fire during intentional non-use.
 
@@ -141,14 +151,24 @@ won't collide with `script/server` on 8000), launches headless Chrome via
 Playwright, drives the full check-in flow, asserts on the results, and exits
 non-zero on failure. Screenshots land in `test/browser-screenshots/`
 (gitignored) — look at them when debugging a failure, they're often more
-informative than the assertion message.
+informative than the assertion message. Takes about a minute, not
+milliseconds - it includes a real ~60s wall-clock wait to verify the
+reminder-chime repeat (see the "Attention mechanism" bullet under Key design
+decisions above), which is exactly why this stays out of the fast Vitest
+suite.
 
 **What it covers:** the setup form → dashboard flow, forcing an immediate
-check-in (see below), the full "No" → explanation → joke → dismiss sequence
-and the report card updating afterward, and Pause/Resume actually freezing
-and resuming the countdown. It also fails on any uncaught `pageerror`. It is
+check-in via a reload (see below - this exercises the *returning session*
+boot path, not just the fresh-setup gesture), the chime actually firing on
+trigger and repeating once more after ~60s, the full "No" → explanation →
+joke → dismiss sequence and the report card updating afterward, the reminder
+timer not leaking after an answer, and Pause/Resume actually freezing and
+resuming the countdown. It also fails on any uncaught `pageerror`. It is
 intentionally not exhaustive — extend it as you touch more of `app.js`,
-rather than trying to cover everything up front.
+rather than trying to cover everything up front. It counts chimes by
+spying on `OscillatorNode.prototype.start()` via `page.addInitScript` rather
+than checking real OS notifications, since headless Chrome won't have
+`Notification` permission granted.
 
 **Why local-only, not in CI:** it launches via `{ channel: 'chrome' }` against
 whatever Chrome is already installed on the machine, rather than downloading
