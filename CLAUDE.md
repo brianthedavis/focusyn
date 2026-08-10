@@ -201,7 +201,10 @@ script/test-browser  # installs deps (if needed) + runs the Playwright smoke tes
 ## Deployment
 
 `.github/workflows/ci-cd.yml` runs on every push/PR to `main`:
-1. `test` job: runs `script/test`.
+1. `test` job: runs `script/test`. Uses `node-version: lts/*` in
+   `actions/setup-node` (not a pinned number) so this doesn't need a manual
+   bump every time a Node version gets deprecated on GitHub-hosted runners —
+   it already happened once with Node 20.
 2. `deploy` job (push to `main` only, after `test` passes): uploads `site/`
    as a Pages artifact and deploys it via `actions/deploy-pages`.
 
@@ -209,6 +212,21 @@ script/test-browser  # installs deps (if needed) + runs the Playwright smoke tes
 "Source" must be set to "GitHub Actions" (not "Deploy from a branch") before
 the first deploy — GitHub Actions cannot enable Pages on a repo by itself.
 Live at https://brianthedavis.github.io/focusyn/.
+
+**Gotcha: the `github-pages` environment has its own branch allowlist**,
+separate from repo branch protection. Enabling Pages auto-creates a
+`github-pages` deployment environment with a `deployment_branch_policy`
+restricting which branch is allowed to deploy to it. If that allowlist ever
+points at a branch that gets renamed or deleted (this happened once, when
+`initial_start` was renamed to `main`), the `deploy` job fails with "Branch
+'main' is not allowed to deploy to github-pages due to environment
+protection rules" even though the workflow YAML and Pages source settings
+look completely correct. Fix by checking/updating the allowlist directly:
+
+```sh
+gh api repos/<owner>/<repo>/environments/github-pages/deployment-branch-policies
+gh api -X POST repos/<owner>/<repo>/environments/github-pages/deployment-branch-policies -f name=main
+```
 
 ## Things intentionally out of scope
 
