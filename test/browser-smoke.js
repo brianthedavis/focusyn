@@ -7,6 +7,9 @@
 // Run: script/test-browser
 // (spawns its own static file server and a headless Chrome, then tears
 // both down — no need to have script/server already running)
+//
+// Takes ~65s, not milliseconds - it includes a real wall-clock wait to
+// verify the reminder-chime repeat (see REMINDER_INTERVAL_MS in app.js).
 
 import { chromium } from 'playwright-core';
 import { spawn } from 'node:child_process';
@@ -62,6 +65,20 @@ async function main() {
       const pageErrors = [];
       page.on('pageerror', (err) => pageErrors.push(err.message));
 
+      // Count chimes via oscillator.start() (playChime creates 2 per call)
+      // instead of needing real Notification permission, which headless
+      // Chrome won't have granted.
+      await page.addInitScript(() => {
+        window.__chimeStarts = 0;
+        const realStart = window.OscillatorNode && window.OscillatorNode.prototype.start;
+        if (realStart) {
+          window.OscillatorNode.prototype.start = function (...args) {
+            window.__chimeStarts++;
+            return realStart.apply(this, args);
+          };
+        }
+      });
+
       // Setup form -> dashboard
       await page.goto(BASE_URL);
       await page.fill('#name-input', 'Smoke Test');
@@ -71,9 +88,24 @@ async function main() {
       assert.equal(await page.textContent('#display-name'), 'Smoke Test');
       await page.screenshot({ path: path.join(screenshotDir, '1-dashboard.png') });
 
-      // Check-in overlay appears, "No" -> explanation -> joke
+      // Check-in overlay appears. forceImmediateCheckIn reloads the page, so
+      // this exercises the *returning session* boot path, not just the
+      // fresh-setup gesture - that distinction mattered: the audio context
+      // used to only ever get created on the setup form's submit click,
+      // leaving the chime silently broken for the rest of any session that
+      // survived a reload (see "eager AudioContext" note in CLAUDE.md).
       await forceImmediateCheckIn(page);
       await page.screenshot({ path: path.join(screenshotDir, '2-checkin.png') });
+
+      const chimesAtTrigger = await page.evaluate(() => window.__chimeStarts);
+      assert.equal(chimesAtTrigger, 2, 'the chime should play on trigger, even after a reload with no fresh gesture');
+
+      // The reminder should re-alert roughly every REMINDER_INTERVAL_MS
+      // (60s) while the check-in sits unanswered - this is a real wall-clock
+      // wait, which is exactly why this test is local-only, not in CI.
+      await page.waitForTimeout(61_000);
+      const chimesAfterReminder = await page.evaluate(() => window.__chimeStarts);
+      assert.equal(chimesAfterReminder, 4, 'the chime should repeat once more after ~60s of no answer');
 
       await page.click('#no-btn');
       await page.waitForSelector('#explanation-form:not([hidden])');
@@ -87,6 +119,17 @@ async function main() {
 
       await page.click('#joke-ok-btn');
       await page.waitForSelector('#checkin-overlay', { state: 'hidden' });
+
+      // The reminder interval must actually be cleared on answer, not just
+      // stop mattering - otherwise it leaks and keeps firing indefinitely.
+      const chimesRightAfterAnswering = await page.evaluate(() => window.__chimeStarts);
+      await page.waitForTimeout(2000);
+      const chimesShortlyAfter = await page.evaluate(() => window.__chimeStarts);
+      assert.equal(
+        chimesShortlyAfter,
+        chimesRightAfterAnswering,
+        'no chime should fire in the seconds right after answering'
+      );
 
       // Report card reflects the distraction
       const summary = await page.textContent('#focused-summary');
