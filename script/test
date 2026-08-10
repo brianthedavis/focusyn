@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+# Runs the unit test suite. Used locally and by GitHub Actions CI.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+./script/bootstrap
+npm test

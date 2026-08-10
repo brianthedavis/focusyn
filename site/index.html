@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none';">
+<title>Focusyn</title>
+<link rel="icon" id="favicon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<noscript>Focusyn needs JavaScript enabled to run.</noscript>
+<main id="app">
+
+  <section id="setup-screen">
+    <h1>Focusyn</h1>
+    <p class="tagline">A gentle, browser-only focus check-in timer.</p>
+    <form id="setup-form">
+      <label for="name-input">What's your name?</label>
+      <input id="name-input" type="text" maxlength="40" autocomplete="off" required>
+
+      <label for="interval-input">Check in every how many minutes?</label>
+      <input id="interval-input" type="number" min="1" max="180" value="20" required>
+
+      <button type="submit">Start Focusing</button>
+    </form>
+    <p class="privacy-note">Everything stays in this browser. Nothing is sent anywhere.</p>
+  </section>
+
+  <section id="dashboard-screen" hidden>
+    <header>
+      <h1><span id="display-name"></span>'s Focus Session</h1>
+      <button id="change-name-btn" type="button" class="link-btn">Not you? Change name</button>
+    </header>
+
+    <section id="timer-area">
+      <div id="countdown">20:00</div>
+      <div id="progress-track"><div id="progress-bar"></div></div>
+      <div id="timer-controls">
+        <button id="pause-btn" type="button">Pause</button>
+        <label id="interval-label">Check in every
+          <input id="settings-interval" type="number" min="1" max="180">
+          min
+        </label>
+      </div>
+    </section>
+
+    <section id="report-card">
+      <h2>Today's Report Card</h2>
+      <p id="focused-summary"></p>
+      <h3>Distractions</h3>
+      <ul id="distraction-list"></ul>
+      <div id="report-actions">
+        <button id="export-btn" type="button">Export report (JSON)</button>
+        <label class="import-label">Import report
+          <input id="import-input" type="file" accept="application/json">
+        </label>
+      </div>
+    </section>
+  </section>
+
+  <div id="checkin-overlay" hidden>
+    <div id="checkin-box" role="dialog" aria-modal="true" aria-labelledby="checkin-question">
+      <p id="checkin-question"></p>
+
+      <div id="checkin-yesno">
+        <button id="yes-btn" type="button" class="big-btn yes">Yes</button>
+        <button id="no-btn" type="button" class="big-btn no">No</button>
+      </div>
+
+      <form id="explanation-form" hidden>
+        <label for="explanation-input">What were you doing instead?</label>
+        <textarea id="explanation-input" maxlength="300" rows="3" required></textarea>
+        <button type="submit">Submit</button>
+      </form>
+
+      <div id="joke-box" hidden>
+        <p id="joke-text"></p>
+        <button id="joke-ok-btn" type="button">Back to it</button>
+      </div>
+    </div>
+  </div>
+
+</main>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>

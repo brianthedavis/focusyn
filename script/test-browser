@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+# Drives the real app in an actual browser (Playwright + local Chrome) to
+# cover DOM wiring, the timer loop, and CSS visibility states that the fast
+# unit tests in script/test intentionally don't touch. Local-only — this is
+# not run in CI (see CLAUDE.md for why).
+#
+# Requires a local Google Chrome install.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+./script/bootstrap
+node test/browser-smoke.js

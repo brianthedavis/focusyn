@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+# Serves site/ locally for manual testing, e.g. `script/server` then open
+# http://localhost:8000. Pass a port as the first argument to override.
+set -euo pipefail
+cd "$(dirname "$0")/../site"
+
+PORT="${1:-8000}"
+echo "Serving Focusyn at http://localhost:${PORT}"
+python3 -m http.server "$PORT"
